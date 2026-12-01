@@ -9,7 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 
-const PW = "file:///C:/Users/Pastori/OneDrive/Desktop/Bautista/OdontoApp/odonto-next/node_modules/playwright/index.mjs";
+const PW = "file:///C:/Users/Pastori/OneDrive/Desktop/Proyectos/OdontoApp/node_modules/playwright/index.mjs";
 const { chromium, webkit } = await import(PW);
 const args = process.argv.slice(2);
 const carpeta = args.find((a) => !a.startsWith("--"));

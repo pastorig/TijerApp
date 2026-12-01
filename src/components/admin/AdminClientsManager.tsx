@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CalendarDays,
+  ChevronDown,
   Download,
   Phone,
   Scissors,
@@ -63,6 +64,7 @@ export function AdminClientsManager({ barbershop }: AdminClientsManagerProps) {
   const [clients, setClients] = useState<BarbershopClient[]>([]);
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [verHuerfanos, setVerHuerfanos] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [loadError, setLoadError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -1115,12 +1117,31 @@ export function AdminClientsManager({ barbershop }: AdminClientsManagerProps) {
               Hay{" "}
               <strong className="text-white">{orphanAppointments.length}</strong>{" "}
               turno{orphanAppointments.length === 1 ? "" : "s"} sin teléfono o
-              con un número incompleto (menos de 8 dígitos). No aparece
-              {orphanAppointments.length === 1 ? "" : "n"} acá porque el sistema
-              identifica clientes por número. Si querés que cuenten como
-              cliente, agregales el número desde el turnero.
+              con un número incompleto, por eso no aparece
+              {orphanAppointments.length === 1 ? "" : "n"} en la lista.
             </p>
-            <ul className="mt-2 grid gap-1">
+            <button
+              type="button"
+              onClick={() => setVerHuerfanos((v) => !v)}
+              aria-expanded={verHuerfanos}
+              className="mt-2 inline-flex min-h-9 items-center gap-1 text-xs font-bold text-[color:var(--brand-gold)]"
+            >
+              {verHuerfanos
+                ? "Ocultar"
+                : orphanAppointments.length === 1
+                  ? "Ver cuál es"
+                  : `Ver los ${orphanAppointments.length}`}
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "size-3.5 transition-transform",
+                  verHuerfanos && "rotate-180",
+                )}
+              />
+            </button>
+            {verHuerfanos ? (
+            <>
+            <ul className="mt-1 grid max-h-64 gap-1 overflow-y-auto overscroll-contain sm:grid-cols-2 lg:grid-cols-3">
               {orphanNames.map((n) => (
                 <li
                   key={n}
@@ -1136,9 +1157,11 @@ export function AdminClientsManager({ barbershop }: AdminClientsManagerProps) {
             </ul>
             <p className="mt-2 text-[11px] leading-5 text-[color:var(--text-muted)]">
               Para incluirlo{orphanAppointments.length === 1 ? "" : "s"} en tus
-              clientes, editá ese turno y cargá un teléfono válido. Las próximas
-              reservas ya validan el teléfono automáticamente.
+              clientes, editá ese turno en el turnero y cargá un teléfono
+              válido. Las próximas reservas ya validan el teléfono solas.
             </p>
+            </>
+            ) : null}
           </div>
         </div>
       ) : null}
