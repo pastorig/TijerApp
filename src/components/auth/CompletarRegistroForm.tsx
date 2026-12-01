@@ -142,7 +142,7 @@ export function CompletarRegistroForm() {
                 setErrorMessage("");
               }}
               className={AUTH_FIELD_CLASS}
-              placeholder="Ej: Leo Cuts"
+              placeholder="Ej: Barbería Centro"
               autoComplete="organization"
               required
             />
