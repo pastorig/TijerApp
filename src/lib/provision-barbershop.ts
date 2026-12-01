@@ -44,6 +44,8 @@ export type ProvisionBarbershopInput = {
    * El alta del owner no lo usa — asigna el plan a mano desde /owner/planes.
    */
   trialDays?: number;
+  /** Notas de la suscripción de trial (p. ej. quién la recomendó). */
+  subscriptionNotes?: string;
 };
 
 export type ProvisionBarbershopResult =
@@ -310,6 +312,7 @@ export async function provisionBarbershop(
         trial_started_at: now.toISOString(),
         trial_expires_at: trialEnds.toISOString(),
         grace_expires_at: graceEnds.toISOString(),
+        notes: input.subscriptionNotes ?? null,
       });
 
     if (subscriptionError) {

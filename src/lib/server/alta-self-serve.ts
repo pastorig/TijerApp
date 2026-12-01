@@ -1,4 +1,11 @@
+import { cookies } from "next/headers";
 import { after } from "next/server";
+import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import {
+  COOKIE_RECOMENDACION,
+  limpiarRef,
+  notaDeRecomendacion,
+} from "@/lib/recomendacion";
 import {
   DEFAULT_SERVICES,
   DEFAULT_WORKING_HOURS,
@@ -49,6 +56,26 @@ export type ResultadoDelAlta =
   | { ok: true; slug: string; name: string; reusedExistingUser: boolean; trialDays: number }
   | { ok: false; error: string; status: number };
 
+/**
+ * La barbería que la recomendó, si llegó por un link `?ref=` (la cookie la
+ * deja la página de registro). Si el slug no existe, se ignora: nunca se
+ * voltea un alta por esto.
+ */
+async function quienLaRecomendo(): Promise<{ slug: string; nombre: string } | null> {
+  try {
+    const ref = limpiarRef((await cookies()).get(COOKIE_RECOMENDACION)?.value);
+    if (!ref) return null;
+    const { data } = await getSupabaseAdminClient()
+      .from("barbershops")
+      .select("slug, name")
+      .eq("slug", ref)
+      .maybeSingle();
+    return data ? { slug: data.slug, nombre: data.name } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function darDeAltaBarberia(datos: DatosDelAlta): Promise<ResultadoDelAlta> {
   const barbershopName = datos.barbershopName.trim();
   const ownerName = datos.ownerName.trim();
@@ -59,6 +86,8 @@ export async function darDeAltaBarberia(datos: DatosDelAlta): Promise<ResultadoD
   if (RESERVED_SLUGS.has(slug)) {
     slug = await findAvailableSlug(`${barbershopName}-barberia`);
   }
+
+  const recomendada = await quienLaRecomendo();
 
   const result = await provisionBarbershop({
     name: barbershopName,
@@ -72,6 +101,9 @@ export async function darDeAltaBarberia(datos: DatosDelAlta): Promise<ResultadoD
     workingHoursEnd: DEFAULT_WORKING_HOURS.end,
     slotIntervalMinutes: DEFAULT_WORKING_HOURS.intervalMinutes,
     trialDays: TRIAL_DAYS,
+    subscriptionNotes: recomendada
+      ? notaDeRecomendacion(recomendada.slug, recomendada.nombre)
+      : undefined,
   });
 
   if (!result.ok) return result;
@@ -89,6 +121,7 @@ export async function darDeAltaBarberia(datos: DatosDelAlta): Promise<ResultadoD
       whatsapp,
       cuentaYaExistía: result.reusedExistingUser,
       diasDeTrial: TRIAL_DAYS,
+      recomendadaPor: recomendada?.nombre,
     }),
   );
 

@@ -25,6 +25,8 @@ export type AltaDeBarberia = {
   /** El mail ya tenía cuenta: entra con su contraseña vieja, no con la nueva. */
   cuentaYaExistía: boolean;
   diasDeTrial: number;
+  /** Nombre de la barbería que le pasó su link de recomendación. */
+  recomendadaPor?: string;
 };
 
 /**
@@ -96,6 +98,12 @@ export async function avisarAltaDeBarberia(alta: AltaDeBarberia): Promise<void> 
     ],
     ["Trial", `${alta.diasDeTrial} días · vence el ${fechaLarga(vence)}`],
   ];
+  if (alta.recomendadaPor) {
+    filas.push([
+      "Recomendada por",
+      `${escapar(alta.recomendadaPor)} · descuento para las dos (ver notas en /owner/planes)`,
+    ]);
+  }
 
   const html = `
     <div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:520px;color:#111">

@@ -2,8 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Check, Eye, EyeOff, Gift } from "lucide-react";
+import {
+  COOKIE_RECOMENDACION,
+  DESCUENTO_RECOMENDACION,
+  DIAS_COOKIE_RECOMENDACION,
+} from "@/lib/recomendacion";
 import { signInWithEmailAndPassword } from "@/lib/auth";
 import { resolverDestinoTrasIngresar } from "@/lib/destino-post-login";
 import { GoogleSignInButton, SeparadorDeIngreso } from "./GoogleSignInButton";
@@ -21,8 +26,23 @@ const MIN_PASSWORD_LENGTH = 8;
  * loguea al barbero con las credenciales que acaba de elegir y lo manda
  * directo a su panel — sin confirmar email, para no perderlo en el camino.
  */
-export function RegisterForm() {
+export function RegisterForm({
+  recomendadaPor = null,
+}: {
+  /** La barbería que le pasó su link de recomendación (`?ref=`). */
+  recomendadaPor?: { slug: string; nombre: string } | null;
+}) {
   const router = useRouter();
+
+  // La cookie la lee el servidor al crear la barbería, sea con mail y clave o
+  // con Google (que pasa por /registro/completar y pierde el `?ref=`).
+  useEffect(() => {
+    if (!recomendadaPor) return;
+    document.cookie =
+      `${COOKIE_RECOMENDACION}=${encodeURIComponent(recomendadaPor.slug)}; ` +
+      `max-age=${DIAS_COOKIE_RECOMENDACION * 86_400}; path=/; samesite=lax`;
+  }, [recomendadaPor]);
+
   const [barbershopName, setBarbershopName] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -114,6 +134,20 @@ export function RegisterForm() {
         </>
       }
     >
+      {recomendadaPor ? (
+        <div className="mt-5 flex items-start gap-3 rounded-[var(--radius-md)] border border-[color:var(--brand-gold)]/40 bg-[color:var(--brand-gold)]/10 p-3">
+          <Gift
+            aria-hidden="true"
+            className="mt-0.5 size-5 shrink-0 text-[color:var(--brand-gold)]"
+          />
+          <p className="text-sm leading-5 text-[color:var(--text-secondary)]">
+            Te recomendó <strong className="text-white">{recomendadaPor.nombre}</strong>.
+            Tenés <strong className="text-white">{DESCUENTO_RECOMENDACION}% off</strong> en
+            tu primer mes cuando elijas un plan.
+          </p>
+        </div>
+      ) : null}
+
       <ul className="mt-5 grid gap-1.5">
         {[
           "Tus clientes reservan solos, 24/7",
