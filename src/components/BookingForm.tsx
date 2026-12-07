@@ -9,7 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import { MotionConfig, motion } from "framer-motion";
-import { ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, MessageCircle, ShieldCheck } from "lucide-react";
 import {
   type Barber,
   getActiveBarbers,
@@ -34,6 +34,7 @@ import {
 import { hoyEnArgentina } from "@/lib/hora-argentina";
 import type { BarberRow, BarberServiceRow } from "@/lib/supabase";
 import { createWhatsAppBookingLink } from "@/lib/whatsapp";
+import { linkDeTurnoExtra } from "@/lib/turno-extra";
 import { CouponInput } from "./booking/CouponInput";
 import { BarberPicker } from "./booking/BarberPicker";
 import { InitialsAvatar } from "./booking/InitialsAvatar";
@@ -239,6 +240,19 @@ export function BookingForm({ barbershop }: BookingFormProps) {
   );
   const faltaBarbero = !selectedBarber;
   const faltaServicio = !selectedService;
+  // Consulta por un turno extra (048): si ningún horario le sirve, que le
+  // escriba al barbero en vez de irse sin preguntar.
+  const linkTurnoExtra =
+    selectedBarber && selectedService
+      ? linkDeTurnoExtra({
+          whatsappDelBarbero: selectedBarber.whatsapp,
+          whatsappDeLaBarberia: barbershop.whatsapp,
+          barbero: selectedBarberName,
+          servicio: selectedService.name,
+          fecha: selectedDate,
+        })
+      : null;
+  const hayHorarioLibre = availabilitySlots.some((slot) => slot.isAvailable);
   const isSubmitDisabled =
     isSaving ||
     isLoadingBarbers ||
@@ -1314,6 +1328,7 @@ export function BookingForm({ barbershop }: BookingFormProps) {
                     </p>
                   </div>
                 )}
+                {linkTurnoExtra ? <BotonTurnoExtra href={linkTurnoExtra} /> : null}
               </div>
             ) : (
               <>
@@ -1422,6 +1437,29 @@ export function BookingForm({ barbershop }: BookingFormProps) {
                   <p className="mt-3 text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-subtle)]">
                     Horarios no disponibles
                   </p>
+                ) : null}
+                {linkTurnoExtra && !isLoadingTimes ? (
+                  hayHorarioLibre ? (
+                    <a
+                      href={linkTurnoExtra}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs text-[color:var(--text-muted)] transition-colors duration-[var(--duration-fast)] hover:text-[color:var(--brand-gold)]"
+                    >
+                      <MessageCircle aria-hidden="true" className="size-3.5 shrink-0" />
+                      <span>
+                        ¿Ninguno te sirve?{" "}
+                        <span className="font-semibold text-[color:var(--brand-gold)] underline underline-offset-4">
+                          Consultá por WhatsApp
+                        </span>
+                      </span>
+                    </a>
+                  ) : (
+                    // Todos tachados: es un día lleno, va el botón entero.
+                    <div className="mt-4 grid">
+                      <BotonTurnoExtra href={linkTurnoExtra} />
+                    </div>
+                  )
                 ) : null}
               </>
             )}
@@ -1711,6 +1749,21 @@ export function BookingForm({ barbershop }: BookingFormProps) {
 /* ────────────────────────────────────────────────────────────────────── */
 /* BookingSuccess: pantalla post-reserva con detalle + link de confirmar  */
 /* ────────────────────────────────────────────────────────────────────── */
+
+/** Día sin horarios libres: consultar por un turno extra por WhatsApp (048). */
+function BotonTurnoExtra({ href }: { href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-sm)] border border-[color:var(--border-default)] bg-[color:var(--surface-1)] px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-colors duration-[var(--duration-fast)] hover:border-[color:var(--brand-gold)] hover:text-[color:var(--brand-gold)]"
+    >
+      <MessageCircle aria-hidden="true" className="size-4 shrink-0 text-[color:var(--brand-gold)]" />
+      Consultar por un turno extra
+    </a>
+  );
+}
 
 type BookingSuccessResult = {
   confirmationToken: string;
