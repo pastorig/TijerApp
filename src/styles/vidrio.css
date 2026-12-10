@@ -322,6 +322,20 @@ body {
   }
 }
 
+/* 🔴 Chrome (y Firefox, Edge…) en el iPhone, en una pestaña: dibujan sus
+   barras encima de la página y `100dvh` las incluye. Con el documento quieto
+   las barras nunca se esconden, así que la barra de abajo de la app quedaba
+   detrás de la de Chrome (OLGIATI, 10/12/2026). `CelularBase` mide lo que se
+   ve y prende `data-alto-visible`. Va ANTES del bloque de `data-ios-gap`: la
+   app instalada no lo usa y, si coincidieran, gana el de la franja. */
+@media (max-width: 767.98px) {
+  html[data-alto-visible] .tj-panel {
+    height: var(--tj-alto-visible, 100dvh);
+    /* El panel lleva `min-h-screen` (100vh): sin esto lo volvía a estirar. */
+    min-height: 0;
+  }
+}
+
 /* 🔴 La app instalada en el iPhone/iPad. Con la barra de estado transparente,
    iOS mide la ventana SIN la franja de la hora (~60 pt) y no dibuja lo `fixed`
    más allá de esa ventana corta: quedaba una franja vacía abajo (Dentidad,

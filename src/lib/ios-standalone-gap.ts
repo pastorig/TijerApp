@@ -45,6 +45,42 @@ export function computeIosStandaloneGap(input: {
   return { panelCorto, bajarFijos };
 }
 
+/** Más que esto entre `100dvh` e `innerHeight` no son barras del navegador. */
+const MAX_BARRAS = 300;
+
+/**
+ * 🔴 Chrome (y los otros navegadores que no son Safari) en el iPhone, en una
+ * pestaña. Dibujan sus barras ENCIMA de la página y `100dvh` mide la pantalla
+ * entera, barras incluidas: el panel (que no deja scrollear al documento, así
+ * que las barras nunca se esconden) quedaba más alto que lo visible y la barra
+ * de abajo de la app quedaba detrás de la de Chrome, sin poder tocarse
+ * (OLGIATI, 10/12/2026). `innerHeight` sí da lo que se ve.
+ *
+ * Devuelve el alto que tiene que tener el panel, `null` si `100dvh` ya sirve
+ * (Safari, Android, compu, la app instalada) o `undefined` si ahora no se
+ * puede medir bien (teclado abierto o pantalla con zoom): se deja lo anterior.
+ */
+export function computeAltoVisible(input: {
+  ios: boolean;
+  standalone: boolean;
+  /** Alto de un elemento de `100dvh`. */
+  dynamicHeight: number;
+  /** `window.innerHeight`. */
+  innerHeight: number;
+  /** `visualViewport.scale` (1 sin zoom). */
+  scale?: number;
+  /** Hay un campo de texto con foco: el teclado achica `innerHeight`. */
+  editando?: boolean;
+}): number | null | undefined {
+  // La app instalada tiene su propio arreglo (`data-ios-gap`): no se toca.
+  if (!input.ios || input.standalone) return null;
+  if (input.editando) return undefined;
+  if (input.scale !== undefined && Math.abs(input.scale - 1) > 0.01) return undefined;
+  const d = Math.round(input.dynamicHeight - input.innerHeight);
+  if (!Number.isFinite(d) || d <= 2 || d > MAX_BARRAS) return null;
+  return Math.round(input.innerHeight);
+}
+
 /**
  * El mismo criterio, como script para el <head>: prende el modo ANTES de
  * dibujar. Si se espera a React, a veces la franja quedaba (Dentidad, 23/11).

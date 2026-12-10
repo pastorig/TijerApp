@@ -5,7 +5,7 @@
  * Correr: node --experimental-strip-types --import ./scripts/register-alias.mjs scripts/test-ios-standalone-gap.ts
  */
 import fs from "node:fs";
-import { computeIosStandaloneGap } from "../src/lib/ios-standalone-gap.ts";
+import { computeAltoVisible, computeIosStandaloneGap } from "../src/lib/ios-standalone-gap.ts";
 
 let passed = 0;
 let failed = 0;
@@ -22,6 +22,15 @@ check("iPhone instalado con la ventana corta (producción, 23/11)", computeIosSt
 check("Android instalado sin diferencia: nada", computeIosStandaloneGap({ standalone: true, ios: false, fullHeight: 800, dynamicHeight: 800, innerHeight: 800 }), { panelCorto: false, bajarFijos: 0 });
 check("dos píxeles son redondeo", computeIosStandaloneGap({ standalone: true, fullHeight: 800, innerHeight: 798 }), { panelCorto: false, bajarFijos: 0 });
 check("más de 80 px no es la franja", computeIosStandaloneGap({ standalone: true, fullHeight: 900, innerHeight: 700 }), { panelCorto: false, bajarFijos: 0 });
+
+// Chrome en el iPhone (OLGIATI, 10/12/2026): 100dvh incluye sus barras.
+check("Chrome iOS: el panel mide lo que se ve", computeAltoVisible({ ios: true, standalone: false, dynamicHeight: 812, innerHeight: 668 }), 668);
+check("Safari iOS (100dvh ya da lo visible): nada", computeAltoVisible({ ios: true, standalone: false, dynamicHeight: 664, innerHeight: 664 }), null);
+check("la app instalada sigue con su arreglo", computeAltoVisible({ ios: true, standalone: true, dynamicHeight: 812, innerHeight: 750 }), null);
+check("Android: nada", computeAltoVisible({ ios: false, standalone: false, dynamicHeight: 800, innerHeight: 700 }), null);
+check("con el teclado abierto no se mide", computeAltoVisible({ ios: true, standalone: false, dynamicHeight: 812, innerHeight: 400, editando: true }), undefined);
+check("con zoom no se mide", computeAltoVisible({ ios: true, standalone: false, dynamicHeight: 812, innerHeight: 400, scale: 2 }), undefined);
+check("más de 300 px no son barras", computeAltoVisible({ ios: true, standalone: false, dynamicHeight: 812, innerHeight: 400 }), null);
 
 // El nivel del equipo se prueba en test-rendimiento.ts (feature 045).
 
@@ -43,6 +52,9 @@ check("ningún fondo fijo (background-attachment: fixed) en src", fondosFijos, [
 
 const css = fs.readFileSync("src/styles/vidrio.css", "utf8");
 check("el panel pasa a 100vh con data-ios-gap", /html\[data-ios-gap\] \.tj-panel\s*\{\s*height:\s*100vh/.test(css), true);
+
+check("el panel mide lo visible con data-alto-visible", /html\[data-alto-visible\] \.tj-panel\s*\{\s*height:\s*var\(--tj-alto-visible/.test(css), true);
+check("el arreglo de la app instalada va después (gana si coinciden)", css.indexOf("html[data-ios-gap] .tj-panel") > css.indexOf("html[data-alto-visible] .tj-panel"), true);
 
 console.log(`\n${passed}/${passed + failed} OK${failed ? ` · ${failed} FALLARON` : ""}`);
 if (failed) process.exit(1);

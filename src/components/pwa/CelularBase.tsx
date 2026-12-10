@@ -7,12 +7,15 @@
  * - App instalada en el iPhone: deja `data-ios-gap` en <html> (el script del
  *   <head> ya lo prendió si correspondía) y `--tj-ios-gap` con cuánto le falta
  *   a lo fijo para llegar abajo. Portado de Dentidad (`IosStandaloneGap`).
+ * - Chrome en el iPhone (en una pestaña): `data-alto-visible` y
+ *   `--tj-alto-visible` con lo que se ve entre sus barras; `100dvh` las
+ *   incluye y la barra de abajo de la app quedaba tapada.
  * - Modo liviano (045): `tj-lento` / `tj-muy-lento` en <html> según lo que
  *   informa el equipo y lo que se mide al scrollear (`@/lib/rendimiento`).
  */
 
 import { useEffect } from "react";
-import { computeIosStandaloneGap } from "@/lib/ios-standalone-gap";
+import { computeAltoVisible, computeIosStandaloneGap } from "@/lib/ios-standalone-gap";
 import {
   CLAVE_NIVEL,
   combinar,
@@ -131,13 +134,37 @@ export function CelularBase() {
     let mayorGap = 0;
 
     function medir() {
+      const esStandalone =
+        standalone.matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      const dynamicHeight = dinamica.getBoundingClientRect().height;
+
+      // Chrome en el iPhone: el panel mide lo que se ve, no la pantalla con
+      // las barras del navegador encima (ver computeAltoVisible).
+      const activo = document.activeElement as HTMLElement | null;
+      const alto = computeAltoVisible({
+        ios,
+        standalone: esStandalone,
+        dynamicHeight,
+        innerHeight: window.innerHeight,
+        scale: window.visualViewport?.scale,
+        editando:
+          !!activo &&
+          (activo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(activo.tagName)),
+      });
+      if (alto === null) {
+        html.removeAttribute("data-alto-visible");
+        html.style.removeProperty("--tj-alto-visible");
+      } else if (alto !== undefined) {
+        html.style.setProperty("--tj-alto-visible", `${alto}px`);
+        html.setAttribute("data-alto-visible", "");
+      }
+
       const { panelCorto, bajarFijos } = computeIosStandaloneGap({
         ios,
-        standalone:
-          standalone.matches ||
-          (navigator as Navigator & { standalone?: boolean }).standalone === true,
+        standalone: esStandalone,
         fullHeight: pantalla.getBoundingClientRect().height,
-        dynamicHeight: dinamica.getBoundingClientRect().height,
+        dynamicHeight,
         innerHeight: window.innerHeight,
       });
       if (panelCorto || detectado) {
@@ -157,7 +184,16 @@ export function CelularBase() {
     window.addEventListener("pageshow", medir);
     window.visualViewport?.addEventListener("resize", medir);
     document.addEventListener("visibilitychange", medir);
+    // Al cerrar el teclado se vuelve a medir sin el campo con foco.
+    let trasEditar = 0;
+    function alSoltarFoco() {
+      window.clearTimeout(trasEditar);
+      trasEditar = window.setTimeout(medir, 350);
+    }
+    document.addEventListener("focusout", alSoltarFoco);
     return () => {
+      window.clearTimeout(trasEditar);
+      document.removeEventListener("focusout", alSoltarFoco);
       tardes.forEach((t) => window.clearTimeout(t));
       window.removeEventListener("resize", medir);
       window.removeEventListener("orientationchange", medir);
