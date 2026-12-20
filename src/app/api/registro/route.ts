@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { pingCrm } from "@/lib/crm-ping";
 import {
   RATE_LIMIT_MESSAGE,
   checkRateLimit,
@@ -97,6 +98,10 @@ export async function POST(request: Request) {
         { status: result.status },
       );
     }
+
+    // Aviso al CRM para que la notificación de barbería nueva llegue ya. No
+    // manda datos ni frena el alta: ver `lib/crm-ping.ts`.
+    after(() => pingCrm());
 
     // El email ya tenía cuenta: la barbería quedó creada y vinculada, pero la
     // contraseña que acaba de tipear NO es la suya. Se lo avisamos para que
